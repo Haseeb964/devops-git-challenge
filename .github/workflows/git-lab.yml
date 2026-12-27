@@ -1,0 +1,53 @@
+name: Git practical lab
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/git-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  git-practice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Initialize deployment
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          printf '#!/bin/bash\necho "Deploying application to production"\n' > deploy.sh
+          chmod +x deploy.sh
+          git add deploy.sh
+          git commit -m 'Initial deployment script'
+          git push origin main
+      - name: Development branch and stash
+        run: |
+          git switch -c development
+          printf '#!/bin/bash\necho "Deploying application to development"\n' > deploy.sh
+          git stash push -m 'Development deployment draft'
+          git stash list
+          git switch main
+          git switch development
+          git stash pop
+          git add deploy.sh
+          git commit -m 'Update deployment script for development'
+          git push -u origin development
+      - name: Staging branch and merge conflict
+        run: |
+          git switch main
+          git switch -c staging
+          printf '#!/bin/bash\necho "Deploying application to staging"\n' > deploy.sh
+          git add deploy.sh
+          git commit -m 'Update deployment script for staging'
+          git push -u origin staging
+          git switch development
+          if git merge staging; then echo 'Expected conflict missing'; exit 1; fi
+          cat deploy.sh
+          printf '#!/bin/bash\necho "Deploying application to development and staging"\n' > deploy.sh
+          git add deploy.sh
+          git commit -m 'Resolve development and staging merge conflict'
+          git push origin development
+          git log --oneline --graph --all
+          bash deploy.sh
