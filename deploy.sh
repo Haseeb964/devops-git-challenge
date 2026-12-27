@@ -1,2 +1,2 @@
 #!/bin/bash
-echo "Deploying application to development"
+echo "Deploying application to development and staging"
